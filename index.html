@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>808st society — v2</title>
+  <style>
+    :root{
+      --ash-ink:#222226;
+      --muted:#6b6b6b;
+      --accent:#ffd54f;
+      --bg-soft:#f6f7f9;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg-soft);color:var(--ash-ink);-webkit-font-smoothing:antialiased}
+    button,input{font:inherit}
+
+    .app{min-height:100vh;position:relative;overflow:hidden}
+    .page{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:28px}
+    .page.active{display:flex}
+
+    /* soft abstract geometric background */
+    .geom-bg{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#f8fafc,#eef2f7)}
+    .poly-wrap{position:fixed;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:multiply}
+    .poly{position:absolute;width:40vmax;height:40vmax;opacity:0.18;filter:blur(28px);transform:rotate(10deg)}
+    .p1{left:-8vmax;top:-14vmax;background:conic-gradient(from 120deg,#fef3c7,#fde68a,#fef08a)}
+    .p2{right:-12vmax;bottom:-8vmax;background:conic-gradient(from 10deg,#e0f2fe,#bae6fd,#bfdbfe)}
+    .p3{left:10vmax;bottom:-20vmax;width:55vmax;height:55vmax;background:conic-gradient(from 200deg,#fde2e2,#ffdede,#ffd6d6)}
+    @keyframes floatA{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6vh) rotate(6deg)}100%{transform:translateY(0) rotate(0)}}
+    @keyframes floatB{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(7vh) rotate(-4deg)}100%{transform:translateY(0) rotate(0)}}
+    .p1{animation:floatA 9s ease-in-out infinite}
+    .p2{animation:floatB 11s ease-in-out infinite}
+    .p3{animation:floatA 13s ease-in-out infinite}
+
+    /* welcome */
+    .welcome-card{backdrop-filter: blur(10px);background:linear-gradient(180deg,rgba(255,255,255,0.7),rgba(255,255,255,0.55));padding:42px;border-radius:18px;box-shadow:0 18px 60px rgba(10,20,30,0.08);text-align:center;min-width:320px;max-width:840px}
+    h1.site-title{font-size:clamp(34px,6.5vw,72px);margin:0;color:var(--ash-ink);opacity:0;transform:translateY(18px);animation:fadein 4s ease forwards}
+    @keyframes fadein{to{opacity:1;transform:none}}
+    .subtitle{margin-top:8px;color:var(--muted)}
+    .cta-row{margin-top:28px;display:flex;gap:12px;justify-content:center}
+    .btn-primary{background:var(--ash-ink);color:white;padding:12px 18px;border-radius:12px;border:0;cursor:pointer;font-weight:700}
+    .btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);padding:10px 14px;border-radius:10px;cursor:pointer}
+    footer.wf{margin-top:18px;color:var(--muted);font-size:13px}
+
+    /* auth */
+    .auth-wrap{width:100%;max-width:620px}
+    .auth-panel{background:rgba(255,255,255,0.68);backdrop-filter:blur(14px);padding:26px;border-radius:14px;box-shadow:0 12px 40px rgba(10,20,30,0.06)}
+    .note{background:linear-gradient(180deg,rgba(255,255,255,0.85),rgba(255,255,255,0.7));padding:12px;border-radius:10px;margin-bottom:14px;border:1px solid rgba(0,0,0,0.04);font-size:14px;color:var(--ash-ink)}
+    .field{display:flex;flex-direction:column;margin-bottom:12px}
+    .field label{font-size:13px;margin-bottom:6px}
+    .field input{padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);outline:none}
+    .signin-btn{width:100%;padding:12px;border-radius:12px;border:0;background:var(--ash-ink);color:white;font-weight:700;cursor:pointer}
+    .small-link{margin-top:10px;text-align:center;color:var(--ash-ink);text-decoration:underline;cursor:pointer}
+
+    /* home */
+    .home-shell{position:relative;min-height:100vh;padding:20px 22px 120px;overflow:auto}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .logo{font-weight:800}
+
+    /* animated hamburger -> x */
+    .hambtn{width:54px;height:44px;border-radius:12px;border:0;background:rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+    .hambtn .bars{width:22px;height:14px;position:relative}
+    .bar{position:absolute;left:0;right:0;height:2px;background:var(--ash-ink);border-radius:2px;transition:all .36s cubic-bezier(.2,.9,.3,1)}
+    .bar.b1{top:0}
+    .bar.b2{top:6px}
+    .bar.b3{bottom:0}
+    .hambtn.open .b1{transform:translateY(6px) rotate(45deg)}
+    .hambtn.open .b2{opacity:0;transform:scaleX(0)}
+    .hambtn.open .b3{transform:translateY(-6px) rotate(-45deg)}
+
+    /* sliding menu */
+    .side-menu{position:fixed;right:-360px;top:0;width:360px;height:100%;background:linear-gradient(180deg,rgba(255,255,255,0.98),#f8fafc);box-shadow:-20px 0 60px rgba(10,20,30,0.08);padding:22px;transition:right .34s cubic-bezier(.2,.9,.3,1);display:flex;flex-direction:column;z-index:40}
+    .side-menu.open{right:0}
+    .menu-item{padding:12px;border-radius:10px;margin-bottom:10px;cursor:pointer;font-weight:600}
+    .menu-sep{height:1px;background:rgba(0,0,0,0.04);margin:8px 0}
+    .signout{margin-top:auto;padding:12px;border-radius:10px;text-align:center;background:linear-gradient(180deg,#fff6f6,#ffecec);color:#b32424;cursor:pointer;font-weight:700}
+
+    /* dashboard */
+    .dashboard{max-width:980px;margin:18px auto 0;display:grid;grid-template-columns:1fr;gap:14px}
+    @media(min-width:900px){.dashboard{grid-template-columns:repeat(2,1fr)}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.85),rgba(255,255,255,0.7));border-radius:14px;padding:16px;box-shadow:0 8px 30px rgba(10,20,30,0.05);position:relative}
+    .card .refresh{position:absolute;right:12px;top:12px;border:0;padding:8px;border-radius:8px;cursor:pointer;background:rgba(0,0,0,0.04)}
+    .title{font-weight:800;margin-bottom:8px}
+    .service-info{font-size:14px;color:var(--ash-ink);line-height:1.45}
+    .info-box{font-size:15px}
+    .balance-big{font-weight:900;font-size:24px;margin-top:8px}
+    .topup-btn{margin-top:10px;padding:10px 12px;border-radius:12px;border:0;background:var(--accent);font-weight:800;cursor:pointer}
+    .network-row{display:flex;gap:10px}
+    .network-btn{flex:1;padding:12px;border-radius:10px;border:0;font-weight:800;cursor:pointer}
+    .mtn{background:linear-gradient(180deg,#ffd54f,#ffca28);color:black}
+    .telecel{background:linear-gradient(180deg,#ff8a80,#ff6b6b);color:black}
+    .airteltigo{background:linear-gradient(90deg,#7cc1ff,#ff9ab8);color:black}
+
+    .loader{display:inline-block;width:18px;height:18px;border-radius:50%;border:3px solid rgba(0,0,0,0.08);border-top-color:var(--ash-ink);animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .center{text-align:center}
+    .hidden{display:none}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="geom-bg" aria-hidden></div>
+  <div class="poly-wrap" aria-hidden>
+    <div class="poly p1"></div>
+    <div class="poly p2"></div>
+    <div class="poly p3"></div>
+  </div>
+
+  <!-- WELCOME -->
+  <section id="welcome" class="page active">
+    <div class="welcome-card" role="main">
+      <h1 class="site-title">808st society</h1>
+      <p class="subtitle">A simple place to purchase affordable bundles</p>
+      <div class="cta-row">
+        <button id="toSignup" class="btn-primary">Create account</button>
+      </div>
+      <footer class="wf">Developed by Frimpomg Jeffrey · Headed by Micheal Asante</footer>
+    </div>
+  </section>
+
+  <!-- AUTH -->
+  <section id="auth" class="page">
+    <div class="auth-wrap">
+      <div class="auth-panel">
+        <div id="signupView">
+          <h2 style="margin-top:0">Create account</h2>
+          <div class="note">808st is a newly developed haven to purchase affordable data created by Jeffrey under the supervision of Micheal. We are opened, submit your order, is fast and reliable</div>
+          <div class="field"><label>Full name</label><input id="fullName" placeholder="e.g. Kojo Mensah" autocomplete="name"></div>
+          <div class="field"><label>Email address</label><input id="email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+          <div class="field"><label>Phone number</label><input id="phone" type="tel" placeholder="+233..." autocomplete="tel"></div>
+          <div class="field" style="display:flex;gap:12px"><div style="flex:1"><label>Password</label><input id="pass" type="password" autocomplete="new-password"></div><div style="flex:1"><label>Re-enter password</label><input id="pass2" type="password" autocomplete="new-password"></div></div>
+          <button id="signupBtn" class="signin-btn">Sign up</button>
+          <p class="small-link">Already registered? <span id="goSignin" style="text-decoration:underline;cursor:pointer">Sign in</span></p>
+        </div>
+
+        <div id="signinView" class="hidden">
+          <h2 style="margin-top:0">Sign in</h2>
+          <div class="field"><label>Email address</label><input id="siEmail" type="email" autocomplete="email"></div>
+          <div class="field"><label>Password</label><input id="siPass" type="password" autocomplete="current-password"></div>
+          <button id="signinBtn" class="signin-btn">Sign in</button>
+          <p class="small-link">New here? <span id="backToSignup" style="text-decoration:underline;cursor:pointer">Create account</span></p>
+        </div>
+
+        <footer style="margin-top:12px;color:var(--muted);font-size:13px;text-align:center">© 808st society</footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <section id="home" class="page">
+    <div class="home-shell">
+      <div class="topbar">
+        <div class="logo">808st society</div>
+        <button id="menuBtn" class="hambtn" aria-label="Open menu">
+          <div class="bars"><span class="bar b1"></span><span class="bar b2"></span><span class="bar b3"></span></div>
+        </button>
+      </div>
+
+      <div class="dashboard" id="dashboardArea">
+        <div class="card center" id="loadingCard">
+          <div style="display:flex;gap:12px;align-items:center;justify-content:center"><div class="loader"></div><div>Loading dashboard...</div></div>
+        </div>
+
+        <div id="dashboardContent" class="hidden">
+          <div class="card service-info">
+            <button class="refresh" title="Refresh" data-target="service">⟳</button>
+            <div class="title">Service information</div>
+            <div>Our service is rest assured and is delivered within <strong>5 minutes to 4 hours</strong>, depending on recipient geographical network. our working time is from <strong>8:00 am to 9:00 pm</strong> all day</div>
+          </div>
+
+          <div class="card info-box">
+            <button class="refresh" title="Refresh" data-target="info">⟳</button>
+            <div class="title" id="greetTitle">Hello!</div>
+            <div id="greetMessage">Welcome — we're glad to have you. Make orders and enjoy fast, reliable service.</div>
+          </div>
+
+          <div class="card">
+            <button class="refresh" title="Refresh" data-target="balance">⟳</button>
+            <div class="title">Account balance</div>
+            <div class="balance-big" id="balanceVal">0.00 cedis</div>
+            <button class="topup-btn" id="topupBtn">Top up</button>
+          </div>
+
+          <div class="card">
+            <button class="refresh" title="Refresh" data-target="networks">⟳</button>
+            <div class="title">Network selection</div>
+            <div class="network-row" style="margin-top:10px">
+              <button class="network-btn mtn" id="btnMtn">MTN Mobile data</button>
+              <button class="network-btn telecel" id="btnTele">Telecel bundles</button>
+              <button class="network-btn airteltigo" id="btnAirtel">Airtel Tigo offers</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- side menu -->
+    <aside id="sideMenu" class="side-menu" aria-hidden>
+      <div style="font-weight:900;margin-bottom:8px;font-size:18px">Menu</div>
+      <div class="menu-item" data-page="home">Dashboard</div>
+      <div class="menu-item">MTN Data</div>
+      <div class="menu-item">Airteltigo offers</div>
+      <div class="menu-item">Telecel bundles</div>
+      <div class="menu-item">Top up</div>
+      <div class="menu-item">Transaction</div>
+      <div class="menu-sep"></div>
+      <div class="signout" id="signOut">Sign out</div>
+    </aside>
+  </section>
+</div>
+
+<script>
+  const qs = s => document.querySelector(s);
+  const qsa = s => Array.from(document.querySelectorAll(s));
+  const pages = {welcome:qs('#welcome'), auth:qs('#auth'), home:qs('#home')};
+  function show(page){Object.values(pages).forEach(p=>p.classList.remove('active'));pages[page].classList.add('active')}
+
+  qs('#toSignup').addEventListener('click',()=>{ show('auth'); showSignup(); window.scrollTo({top:0,behavior:'smooth'}) });
+  function showSignup(){qs('#signupView').classList.remove('hidden');qs('#signinView').classList.add('hidden')}
+  function showSignin(){qs('#signupView').classList.add('hidden');qs('#signinView').classList.remove('hidden')}
+  qs('#goSignin').addEventListener('click',showSignin);
+  qs('#backToSignup').addEventListener('click',showSignup);
+
+  function saveUser(u){localStorage.setItem('808st_user',JSON.stringify(u))}
+  function getUser(){try{return JSON.parse(localStorage.getItem('808st_user'))}catch(e){return null}}
+
+  qs('#signupBtn').addEventListener('click',()=>{
+    const full=qs('#fullName').value.trim();
+    const email=qs('#email').value.trim();
+    const phone=qs('#phone').value.trim();
+    const p=qs('#pass').value;const p2=qs('#pass2').value;
+    if(!full||!email||!phone||!p||!p2){alert('Please complete all fields');return}
+    if(p!==p2){alert('Passwords do not match');return}
+    saveUser({full,email,phone,password:p,balance:0});
+    openHome();
+  });
+
+  qs('#signinBtn').addEventListener('click',()=>{
+    const email=qs('#siEmail').value.trim();const p=qs('#siPass').value;
+    const user=getUser();
+    if(!email||!p){alert('Complete email and password');return}
+    if(!user || user.email!==email || user.password!==p){alert('Invalid credentials');return}
+    openHome();
+  });
+
+  function openHome(){ show('home'); qs('#dashboardContent').classList.add('hidden');qs('#loadingCard').classList.remove('hidden');
+    setTimeout(()=>{ qs('#loadingCard').classList.add('hidden'); qs('#dashboardContent').classList.remove('hidden'); populateUserGreeting(); populateBalance(); },1200);
+  }
+
+  function populateUserGreeting(){
+    const user=getUser();
+    let secondName='Friend';
+    if(user && user.full){
+      const parts=user.full.split(/\s+/).filter(Boolean);
+      if(parts.length>=2) secondName=parts[1]; else secondName=parts[0] || 'Friend';
+    }
+    qs('#greetTitle').textContent=`Hello, ${secondName}!`;
+    qs('#greetMessage').textContent=`Welcome to 808st society. We're glad you're here — make orders and enjoy our fast, reliable service.`;
+  }
+  function populateBalance(){const user=getUser();qs('#balanceVal').textContent=(user && typeof user.balance!=='undefined')?`${Number(user.balance).toFixed(2)} cedis`:'0.00 cedis'}
+
+  const menuBtn = qs('#menuBtn'); const side = qs('#sideMenu');
+  menuBtn.addEventListener('click',()=>{ menuBtn.classList.toggle('open'); side.classList.toggle('open'); side.setAttribute('aria-hidden', side.classList.contains('open') ? 'false' : 'true'); });
+
+  qsa('.menu-item').forEach(mi=>mi.addEventListener('click',()=>{
+    const target = mi.dataset.page || 'home';
+    if(target==='home'){
+      side.classList.remove('open'); menuBtn.classList.remove('open'); show('home'); document.querySelector('.home-shell').scrollTo({top:0,behavior:'smooth'});
+    } else {
+      alert(mi.textContent + ' — feature placeholder (not implemented in static demo)');
+    }
+  }));
+
+  qs('#signOut').addEventListener('click',()=>{
+    const overlay=document.createElement('div');overlay.style.position='fixed';overlay.style.inset=0;overlay.style.display='flex';overlay.style.alignItems='center';overlay.style.justifyContent='center';overlay.style.background='rgba(0,0,0,0.24)';overlay.style.zIndex=9999;
+    const box=document.createElement('div');box.style.padding='18px 22px';box.style.borderRadius='12px';box.style.background='white';box.style.boxShadow='0 8px 30px rgba(0,0,0,0.12)';box.innerHTML='<div style="display:flex;align-items:center;gap:12px"><div class="loader"></div><div>Sign out is processing...</div></div>';
+    overlay.appendChild(box);document.body.appendChild(overlay);
+    setTimeout(()=>{document.body.removeChild(overlay);localStorage.removeItem('808st_user');show('welcome'); side.classList.remove('open'); menuBtn.classList.remove('open');},900);
+  });
+
+  qsa('.refresh').forEach(btn=>btn.addEventListener('click',()=>{ btn.disabled=true; btn.innerHTML='<span class="loader" style="width:14px;height:14px;border-width:2px"></span>'; setTimeout(()=>{ btn.innerHTML='⟳'; btn.disabled=false; },800); }));
+
+  qsa('.network-btn').forEach(b=>b.addEventListener('click',()=>{ alert('Selected: '+b.textContent) }));
+  qs('#topupBtn').addEventListener('click',()=>{ alert('Top up flow not implemented in this static demo.'); });
+
+  window.addEventListener('load',()=>{ const user = getUser(); if(user){ openHome(); } });
+  window.addEventListener('keydown',e=>{ if(e.key==='Escape'){ side.classList.remove('open'); menuBtn.classList.remove('open'); } });
+</script>
+</body>
+</html>
